@@ -1,0 +1,2354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>结算管理功能原型</title>
+  <style>
+    :root {
+      --blue: #0057b8;
+      --blue-weak: #e8f2ff;
+      --blue-soft: #cfe6ff;
+      --line: #d9d9d9;
+      --line-dark: #bfc6d1;
+      --text: #263544;
+      --muted: #667789;
+      --label: #eef0f3;
+      --bg: #f5f7fa;
+      --white: #ffffff;
+      --orange: #ff9f1a;
+      --orange-bg: #fff3dc;
+      --red: #e54d42;
+      --red-bg: #ffece9;
+      --green: #1f8f55;
+      --green-bg: #eaf8f0;
+      --shadow: 0 8px 22px rgba(28, 46, 78, 0.08);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-size: 14px;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+    }
+
+    .prototype-note {
+      position: fixed;
+      right: 18px;
+      bottom: 74px;
+      z-index: 20;
+      min-width: 220px;
+      max-width: 360px;
+      padding: 10px 14px;
+      border: 1px solid #b9d8ff;
+      border-left: 4px solid var(--blue);
+      background: #f8fbff;
+      color: #29405c;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .prototype-note.is-show {
+      display: block;
+    }
+
+    .topbar {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+      gap: 8px;
+    }
+
+    .back-link {
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      padding: 0 0 0 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .crumb {
+      color: var(--muted);
+    }
+
+    .crumb strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .page-title {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .page-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #162b44;
+    }
+
+    .toolbar-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .status-pending {
+      background: #eef3f8;
+      color: #526475;
+    }
+
+    .status-draft {
+      background: #e8f2ff;
+      color: var(--blue);
+    }
+
+    .status-review {
+      background: var(--orange-bg);
+      color: var(--orange);
+    }
+
+    .status-return {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .status-done {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .ledger-page {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .search-panel {
+      position: relative;
+      padding: 8px 10px 10px;
+      padding-right: 166px;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .search-panel.is-collapsed .filter-grid.extra {
+      display: none;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(116px, 1fr));
+      gap: 8px 10px;
+      align-items: center;
+    }
+
+    .filter-grid.extra {
+      margin-top: 8px;
+      grid-template-columns: repeat(7, minmax(116px, 1fr));
+    }
+
+    .filter-range {
+      display: grid;
+      grid-template-columns: 1fr 16px 1fr;
+      align-items: center;
+      width: 100%;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid #c9cdd2;
+      border-radius: 4px;
+      background: #fff;
+      min-width: 0;
+    }
+
+    .filter-range:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(0, 87, 184, 0.08);
+    }
+
+    .filter-range .filter-field {
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+      min-width: 0;
+    }
+
+    .filter-range .filter-field:focus {
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .filter-range-sep {
+      color: #8091a3;
+      text-align: center;
+      user-select: none;
+    }
+
+    .filter-field {
+      width: 100%;
+      height: 30px;
+      padding: 4px 10px;
+      color: #425466;
+      border: 1px solid #c9cdd2;
+      border-radius: 4px;
+      background: #fff;
+      outline: none;
+    }
+
+    .filter-field:focus,
+    .form-input:focus,
+    .form-select:focus,
+    .form-area:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(0, 87, 184, 0.08);
+    }
+
+    .filter-actions {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .button-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+    }
+
+    .button-left,
+    .button-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 28px;
+      padding: 0 12px;
+      border: 1px solid var(--blue);
+      border-radius: 4px;
+      color: var(--blue);
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      line-height: 1;
+    }
+
+    .btn.primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn.ghost {
+      border-color: transparent;
+      color: var(--blue);
+      background: transparent;
+      padding: 0 4px;
+    }
+
+    .btn.neutral {
+      color: #425466;
+      border-color: #c9cdd2;
+    }
+
+    .btn.danger {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .icon-btn {
+      width: 30px;
+      padding: 0;
+    }
+
+    .table-shell {
+      flex: 0 0 auto;
+      overflow: auto;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    .ledger-table {
+      min-width: 1880px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 400;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      height: 34px;
+      background: #f0f1f3;
+      color: #28384a;
+      font-weight: 600;
+    }
+
+    .ledger-table .sticky-status,
+    .ledger-table .sticky-action {
+      position: sticky;
+      background: #fff;
+      box-shadow: -1px 0 0 var(--line);
+      z-index: 2;
+    }
+
+    .ledger-table .sticky-status {
+      right: 72px;
+      min-width: 92px;
+    }
+
+    .ledger-table .sticky-action {
+      right: 0;
+      min-width: 72px;
+    }
+
+    .ledger-table th.sticky-status,
+    .ledger-table th.sticky-action {
+      background: #f0f1f3;
+      z-index: 3;
+    }
+
+    tbody tr {
+      background: #fff;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fbfbfc;
+    }
+
+    .ledger-table tbody tr:nth-child(even) .sticky-status,
+    .ledger-table tbody tr:nth-child(even) .sticky-action {
+      background: #fbfbfc;
+    }
+
+    tbody tr.is-selected {
+      background: var(--blue-soft);
+      outline: 1px solid #4c9dea;
+      outline-offset: -1px;
+    }
+
+    .ledger-table tbody tr.is-selected .sticky-status,
+    .ledger-table tbody tr.is-selected .sticky-action {
+      background: var(--blue-soft);
+    }
+
+    tbody tr:hover {
+      background: #eaf4ff;
+    }
+
+    .ledger-table tbody tr:hover .sticky-status,
+    .ledger-table tbody tr:hover .sticky-action {
+      background: #eaf4ff;
+    }
+
+    .money {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .op-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .link-action {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    .link-action.danger {
+      color: var(--red);
+    }
+
+    .pager {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      color: #475467;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .pager-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .page-num {
+      min-width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      color: #435269;
+    }
+
+    .page-num.active {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .select-mini,
+    .input-mini {
+      height: 26px;
+      border: 1px solid #c9cdd2;
+      border-radius: 4px;
+      background: #fff;
+      padding: 0 8px;
+    }
+
+    .input-mini {
+      width: 44px;
+      text-align: center;
+    }
+
+    .split-handle {
+      height: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .split-handle::before {
+      content: "";
+      width: 28px;
+      height: 3px;
+      border-radius: 2px;
+      background: #777;
+    }
+
+    .detail-panel {
+      flex: 1;
+      min-height: 292px;
+      background: #fff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-head {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 600;
+      color: #1c2d42;
+    }
+
+    .detail-tabs,
+    .sub-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .detail-tabs {
+      height: 38px;
+      padding-left: 10px;
+    }
+
+    .detail-tab,
+    .sub-tab {
+      height: 32px;
+      padding: 0 12px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #38475a;
+    }
+
+    .detail-tab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      font-weight: 600;
+    }
+
+    .sub-tabs {
+      padding-left: 10px;
+      height: 40px;
+      border-bottom: 0;
+    }
+
+    .sub-tab {
+      border: 1px solid var(--blue);
+      margin-right: -1px;
+      color: var(--blue);
+      background: #fff;
+    }
+
+    .sub-tab.active {
+      color: #fff;
+      background: var(--blue);
+      font-weight: 600;
+    }
+
+    .detail-body {
+      flex: 1;
+      overflow: auto;
+      padding: 0 10px 16px;
+    }
+
+    .section-title {
+      margin: 12px 0 10px;
+      font-weight: 600;
+      color: #1f2f42;
+    }
+
+    .info-table {
+      width: 100%;
+      border: 1px solid var(--line);
+    }
+
+    .info-table th,
+    .info-table td {
+      height: 38px;
+      border: 1px solid var(--line);
+      white-space: normal;
+    }
+
+    .info-table th {
+      width: 170px;
+      color: #24384e;
+      background: #eceeef;
+      font-weight: 500;
+    }
+
+    .empty {
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7b8898;
+      border: 1px dashed #cfd6df;
+      background: #fbfcfd;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 10px;
+      min-height: 72px;
+      border-radius: 4px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      color: #1b2d42;
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-value.warn {
+      color: var(--orange);
+    }
+
+    .metric-value.good {
+      color: var(--green);
+    }
+
+    .attachment-list {
+      margin: 0;
+      padding: 10px 0 10px 24px;
+      color: var(--blue);
+      line-height: 1.7;
+    }
+
+    .timeline {
+      display: flex;
+      align-items: center;
+      padding: 14px 4px 16px;
+      overflow-x: auto;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      min-width: 168px;
+    }
+
+    .step-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: var(--blue);
+      font-weight: 600;
+      flex: 0 0 auto;
+    }
+
+    .step-dot.pending {
+      background: #d7dde5;
+      color: #536171;
+    }
+
+    .step-content {
+      margin-left: 8px;
+      line-height: 1.6;
+    }
+
+    .step-title {
+      color: #1d2d42;
+      font-weight: 600;
+    }
+
+    .step-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .step-line {
+      height: 2px;
+      min-width: 40px;
+      flex: 1 1 auto;
+      background: var(--blue);
+      margin: 0 10px;
+    }
+
+    .step-line.pending {
+      background: #d7dde5;
+    }
+
+    .modal-mask,
+    .column-panel {
+      display: none;
+    }
+
+    .modal-mask.is-open {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(17, 31, 48, 0.35);
+    }
+
+    .confirm-box {
+      width: 420px;
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .confirm-head {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .confirm-body {
+      padding: 18px 16px;
+      color: #3b4a5c;
+      line-height: 1.7;
+    }
+
+    .confirm-opinion {
+      padding: 0 16px 14px;
+    }
+
+    .confirm-opinion .form-label {
+      margin-bottom: 6px;
+    }
+
+    .confirm-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 16px 14px;
+    }
+
+    .column-panel.is-open {
+      position: absolute;
+      right: 10px;
+      top: 74px;
+      z-index: 10;
+      width: 190px;
+      display: block;
+      border: 1px solid var(--line-dark);
+      background: #fff;
+      box-shadow: var(--shadow);
+      padding: 8px 10px;
+    }
+
+    .column-panel label {
+      display: flex;
+      align-items: center;
+      height: 28px;
+      gap: 8px;
+      color: #415166;
+    }
+
+    .detail-page,
+    .edit-page {
+      min-height: 100vh;
+      display: none;
+      background: #fff;
+    }
+
+    .detail-page.is-open,
+    .edit-page.is-open {
+      display: block;
+    }
+
+    .edit-page {
+      padding-bottom: 58px;
+    }
+
+    .full-detail-body {
+      padding: 0 8px 18px;
+      overflow: auto;
+    }
+
+    .full-relation-tabs {
+      height: 38px;
+      display: flex;
+      align-items: center;
+      padding-left: 6px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .full-relation-tab {
+      height: 36px;
+      padding: 0 10px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #344457;
+      background: transparent;
+    }
+
+    .full-relation-tab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      font-weight: 600;
+    }
+
+    .full-content-tabs {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 10px 0 10px 8px;
+      background: #fff;
+    }
+
+    .full-content-tab {
+      height: 34px;
+      padding: 0 14px;
+      border: 1px solid var(--blue);
+      margin-right: -1px;
+      color: var(--blue);
+      background: #fff;
+    }
+
+    .full-content-tab.active {
+      color: #fff;
+      background: var(--blue);
+      font-weight: 600;
+    }
+
+    .full-business-tabs {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      margin-top: 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .full-business-tab {
+      height: 38px;
+      padding: 0 10px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #3d4b5d;
+      background: transparent;
+    }
+
+    .full-business-tab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+      font-weight: 600;
+    }
+
+    .full-attachment-cell {
+      min-height: 128px;
+      display: flex;
+      align-items: center;
+    }
+
+    .full-attachment-cell .attachment-list {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    .edit-content {
+      padding: 10px 13px 26px;
+    }
+
+    .form-section {
+      border-top: 1px solid var(--line);
+      padding: 0 0 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr);
+      gap: 20px 56px;
+    }
+
+    .form-item {
+      min-width: 0;
+    }
+
+    .form-item.wide {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #5b6777;
+      font-size: 13px;
+    }
+
+    .required {
+      color: var(--red);
+      margin-right: 4px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-area {
+      width: 100%;
+      border: 1px solid #cfd4da;
+      border-radius: 4px;
+      color: #344457;
+      background: #fff;
+      outline: none;
+    }
+
+    .form-input,
+    .form-select {
+      height: 32px;
+      padding: 0 10px;
+    }
+
+    .form-area {
+      min-height: 86px;
+      padding: 9px 10px;
+      resize: vertical;
+    }
+
+    .form-input[readonly],
+    .form-input[disabled],
+    .form-select[disabled],
+    .readonly {
+      color: #465467;
+      background: #f3f4f6;
+    }
+
+    .hint-line {
+      display: none;
+      margin-top: 8px;
+      color: var(--orange);
+      font-size: 13px;
+    }
+
+    .hint-line.is-show {
+      display: block;
+    }
+
+    .attach-area {
+      border: 1px solid var(--line);
+      background: #fff;
+      min-height: 118px;
+      padding: 12px;
+    }
+
+    .upload-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tip-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background: #666;
+      font-size: 12px;
+      position: relative;
+    }
+
+    .tip-box {
+      display: none;
+      position: absolute;
+      top: 22px;
+      left: -8px;
+      width: 258px;
+      padding: 10px 12px;
+      color: #fff;
+      background: #333;
+      border-radius: 4px;
+      line-height: 1.6;
+      z-index: 30;
+      text-align: left;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .tip-icon:hover .tip-box {
+      display: block;
+    }
+
+    .file-list {
+      margin: 12px 0 0;
+      padding-left: 22px;
+      color: var(--blue);
+      line-height: 1.8;
+    }
+
+    .fixed-actions {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 18px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 -6px 18px rgba(19, 34, 54, 0.06);
+    }
+
+    .fixed-actions.is-open {
+      display: flex;
+    }
+
+    .validation {
+      min-height: 20px;
+      color: var(--red);
+      margin-right: auto;
+    }
+
+    .hide {
+      display: none !important;
+    }
+
+    @media (max-width: 1180px) {
+      .filter-grid,
+      .filter-grid.extra {
+        grid-template-columns: repeat(3, minmax(160px, 1fr));
+      }
+
+      .metrics {
+        grid-template-columns: repeat(3, minmax(150px, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .search-panel {
+        padding-right: 10px;
+        padding-top: 46px;
+      }
+
+      .filter-actions {
+        left: 10px;
+        right: 10px;
+        justify-content: flex-end;
+      }
+
+      .filter-grid,
+      .filter-grid.extra,
+      .form-grid,
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .page-title {
+        height: auto;
+        min-height: 40px;
+        align-items: flex-start;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        gap: 8px;
+        flex-direction: column;
+      }
+
+      .button-row,
+      .pager {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        height: auto;
+        padding: 8px 12px;
+      }
+
+      .form-grid {
+        gap: 14px;
+      }
+
+      .edit-content {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="ledgerPage">
+    <div class="page-title">
+      <h1>结算管理</h1>
+    </div>
+
+    <main class="ledger-page">
+      <section class="search-panel" id="searchPanel">
+        <div class="filter-grid">
+          <input class="filter-field" data-filter="planName" placeholder="计划名称">
+          <input class="filter-field" data-filter="planNo" placeholder="计划编号">
+          <input class="filter-field" data-filter="manageTeam" placeholder="管理团队">
+          <input class="filter-field" data-filter="manager" placeholder="管理团队负责人">
+          <select class="filter-field" data-filter="deviceName">
+            <option value="">装置名称</option>
+            <option>催化装置加热炉区</option>
+            <option>裂解装置</option>
+            <option>芳烃装置</option>
+          </select>
+          <input class="filter-field" data-filter="costTeam" placeholder="成本团队">
+          <select class="filter-field" data-filter="major">
+            <option value="">专业</option>
+            <option>动设备</option>
+            <option>静设备</option>
+            <option>电气</option>
+            <option>仪表</option>
+          </select>
+          <div class="filter-actions">
+            <button class="btn ghost" id="resetFilters">重置</button>
+            <button class="btn ghost" id="toggleFilters">收起⌄</button>
+          </div>
+        </div>
+
+        <div class="filter-grid extra">
+          <div class="filter-range">
+            <input class="filter-field" data-filter="repairTimeStart" type="date" aria-label="计划检修开始日期">
+            <span class="filter-range-sep">-</span>
+            <input class="filter-field" data-filter="repairTimeEnd" type="date" aria-label="计划检修结束日期">
+          </div>
+          <select class="filter-field" data-filter="status">
+            <option value="">状态</option>
+            <option>编辑中</option>
+            <option>审核中</option>
+            <option>已通过</option>
+            <option>已驳回</option>
+          </select>
+        </div>
+
+        <div class="button-row">
+          <div class="button-left">
+            <button class="btn neutral" id="exportLedger">导出</button>
+          </div>
+          <div class="button-right">
+            <button class="btn neutral" id="toggleColumns">☷ 显示列</button>
+          </div>
+        </div>
+
+        <div class="column-panel" id="columnPanel">
+          <label><input type="checkbox" checked data-col="currentAmount"> 当前结算费用</label>
+          <label><input type="checkbox" checked data-col="finalAmount"> 最终结算费用</label>
+        </div>
+      </section>
+
+      <div class="table-shell">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>计划名称</th>
+              <th>计划编号</th>
+              <th>管理团队</th>
+              <th>管理团队负责人</th>
+              <th>装置名称</th>
+              <th>成本团队</th>
+              <th>专业</th>
+              <th>计划检修时间</th>
+              <th>检修所需时长</th>
+              <th>备注</th>
+              <th>提报结算费用</th>
+              <th data-col-group="currentAmount">当前结算费用</th>
+              <th data-col-group="finalAmount">最终结算费用</th>
+              <th class="sticky-status">状态</th>
+              <th class="sticky-action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <span id="recordCount">共 0 条</span>
+        <div class="pager-controls">
+          <span>‹</span>
+          <span class="page-num active">1</span>
+          <span class="page-num">2</span>
+          <span class="page-num">3</span>
+          <span class="page-num">4</span>
+          <span class="page-num">5</span>
+          <span>›</span>
+          <select class="select-mini"><option>20条/页</option><option>50条/页</option></select>
+          <span>跳至</span>
+          <input class="input-mini" value="1">
+          <span>页</span>
+        </div>
+      </div>
+
+      <div class="split-handle"></div>
+
+      <section class="detail-panel">
+        <div class="detail-head">
+          <span id="detailTitle">请选择一条结算数据</span>
+          <div class="toolbar-main">
+            <span id="detailStatus"></span>
+            <button class="btn neutral hide" id="openApprovePage">审批页</button>
+            <button class="btn icon-btn neutral" id="openFullDetail" title="进入详情">⛶</button>
+          </div>
+        </div>
+        <div class="detail-tabs">
+          <button class="detail-tab active" data-main-tab="source">计划信息</button>
+          <button class="detail-tab" data-main-tab="settlement">结算信息</button>
+          <button class="detail-tab" data-main-tab="adjustment">金额调整记录</button>
+          <button class="detail-tab" data-main-tab="approval">审批信息</button>
+        </div>
+        <div class="detail-body" id="detailBody"></div>
+      </section>
+    </main>
+  </div>
+
+  <section class="detail-page" id="fullDetailPage">
+    <div class="topbar">
+      <button class="back-link" id="backFromDetail">‹ 返回</button>
+      <span class="crumb">结算管理 / <strong>详情</strong></span>
+    </div>
+    <div class="page-title">
+      <h1 id="fullDetailTitle">结算详情</h1>
+      <div class="toolbar-main">
+        <span id="fullDetailStatus"></span>
+      </div>
+    </div>
+    <div class="detail-tabs">
+      <button class="detail-tab active" data-full-tab="source">计划信息</button>
+      <button class="detail-tab" data-full-tab="settlement">结算信息</button>
+      <button class="detail-tab" data-full-tab="adjustment">金额调整记录</button>
+      <button class="detail-tab" data-full-tab="approval">审批信息</button>
+    </div>
+    <div class="full-detail-body" id="fullDetailBody"></div>
+  </section>
+
+  <section class="edit-page" id="editPage">
+    <div class="topbar">
+      <button class="back-link" id="backToLedger">‹ 返回</button>
+      <span class="crumb">结算管理 / <strong id="editCrumb">编辑</strong></span>
+    </div>
+    <div class="page-title">
+      <h1 id="editTitle">结算管理</h1>
+      <div class="toolbar-main">
+        <span class="status-pill status-draft" id="editStatus">编辑中</span>
+      </div>
+    </div>
+    <div class="edit-content">
+      <section class="form-section" id="sourceSection">
+        <div class="section-title">计划信息</div>
+        <div class="form-grid" id="editSourceGrid"></div>
+      </section>
+
+      <section class="form-section" id="applySection">
+        <div class="section-title">结算申请信息</div>
+        <div class="form-grid">
+          <div class="form-item">
+            <label class="form-label">提报人</label>
+            <input class="form-input readonly" id="submitterInput" readonly>
+          </div>
+          <div class="form-item">
+            <label class="form-label">提报部门</label>
+            <input class="form-input readonly" id="deptInput" readonly>
+          </div>
+          <div class="form-item">
+            <label class="form-label">提报时间</label>
+            <input class="form-input readonly" id="submitTimeInput" readonly placeholder="提交时生成">
+          </div>
+          <div class="form-item">
+            <label class="form-label">计划施工费金额</label>
+            <input class="form-input readonly money" id="planAmountInput" readonly>
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>提报结算费用</label>
+            <input class="form-input money" id="submitAmountInput" type="number" min="0" step="100" placeholder="请输入大于 0 的金额">
+            <div class="hint-line" id="amountWarn">当前提报结算费用高于计划施工费金额，请确认是否合理。</div>
+          </div>
+          <div class="form-item">
+            <label class="form-label">差额</label>
+            <input class="form-input readonly money" id="diffInput" readonly>
+          </div>
+          <div class="form-item wide">
+            <label class="form-label">结算说明</label>
+            <textarea class="form-area" id="settleDesc" placeholder="请输入"></textarea>
+          </div>
+          <div class="form-item wide">
+            <label class="form-label">备注</label>
+            <textarea class="form-area" id="remarkInput" placeholder="请输入"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section" id="attachSection">
+        <div class="section-title">签证单附件</div>
+        <div class="attach-area">
+          <div class="upload-line" id="editUploadLine">
+            <span>附件：</span>
+            <span class="tip-icon" id="uploadTipIcon">?
+              <span class="tip-box">
+                上传说明：<br>
+                1. 单个文件 ≤ 150MB<br>
+                2. 支持 PDF、Word、Excel、JPG/PNG<br>
+                3. 命名建议：业务模块_材料类型_简述
+              </span>
+            </span>
+            <button class="btn" id="uploadBtn">上传签证单</button>
+            <span class="crumb">请上传签证单，支持 PDF、图片、Word、Excel 等格式。</span>
+            <input type="file" id="fileInput" class="hide" multiple>
+          </div>
+          <ol class="file-list" id="editFileList"></ol>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div class="fixed-actions" id="fixedActions">
+    <div class="validation" id="validationMsg"></div>
+    <button class="btn neutral" id="cancelEdit">取消</button>
+    <button class="btn" id="saveDraft">暂存</button>
+    <button class="btn primary" id="submitApproval">提交</button>
+    <button class="btn hide" id="rejectSettlement">驳回</button>
+    <button class="btn primary hide" id="approveSettlement">通过</button>
+  </div>
+
+  <div class="prototype-note" id="toast"></div>
+
+  <div class="modal-mask" id="confirmModal">
+    <div class="confirm-box">
+      <div class="confirm-head" id="confirmTitle">确认操作</div>
+      <div class="confirm-body" id="confirmBody"></div>
+      <div class="confirm-opinion hide" id="confirmOpinionWrap">
+        <label class="form-label" for="confirmOpinionInput">审批意见</label>
+        <textarea class="form-area" id="confirmOpinionInput" placeholder="选填"></textarea>
+      </div>
+      <div class="confirm-foot">
+        <button class="btn neutral" id="confirmCancel">取消</button>
+        <button class="btn primary" id="confirmOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const rows = [
+      {
+        id: "s1",
+        planName: "13单元4台空冷防护网更换",
+        planNo: "fhc202601-001",
+        manageTeam: "生产一团队",
+        manager: "张三",
+        deviceName: "催化装置加热炉区，催化装置三旋区",
+        costTeam: "生产管理部",
+        major: "动设备",
+        repairTime: "2026-05-01 08:00",
+        repairDuration: "3天",
+        planRemark: "年度计划内防护设施更换",
+        planAmount: 200000,
+        status: "编辑中",
+        submitAmount: null,
+        currentAmount: null,
+        finalAmount: null,
+        node: "-",
+        currentHandler: "-",
+        submitter: "-",
+        dept: "生产管理部",
+        pushTime: "2026-05-07 09:12:00",
+        submitTime: "",
+        finishTime: "",
+        description: "",
+        remark: "",
+        attachments: [],
+        adjustments: [],
+        approvals: []
+      },
+      {
+        id: "s2",
+        planName: "发电机励磁柜升级",
+        planNo: "fhc20260301-002",
+        manageTeam: "电仪团队",
+        manager: "李四",
+        deviceName: "裂解装置",
+        costTeam: "机动设备部",
+        major: "电气",
+        repairTime: "2026-04-18 09:00",
+        repairDuration: "4天",
+        planRemark: "配合装置窗口期实施",
+        planAmount: 165000,
+        status: "编辑中",
+        submitAmount: 162800,
+        currentAmount: null,
+        finalAmount: null,
+        node: "-",
+        currentHandler: "-",
+        submitter: "王五",
+        dept: "电仪中心",
+        pushTime: "2026-04-25 10:21:00",
+        submitTime: "",
+        finishTime: "",
+        description: "按现场签证与工程量清单暂估，待补齐签证单后提交。",
+        remark: "",
+        attachments: [],
+        adjustments: [],
+        approvals: []
+      },
+      {
+        id: "s3",
+        planName: "变压器检修",
+        planNo: "fhc20260301-001",
+        manageTeam: "电仪团队",
+        manager: "张三",
+        deviceName: "芳烃装置",
+        costTeam: "生产管理部",
+        major: "电气",
+        repairTime: "2026-03-10 08:30",
+        repairDuration: "3天",
+        planRemark: "重点设备计划检修",
+        planAmount: 200000,
+        status: "审核中",
+        submitAmount: 212000,
+        currentAmount: 208000,
+        finalAmount: null,
+        node: "成本审核",
+        currentHandler: "赵六",
+        submitter: "王五",
+        dept: "生产管理部",
+        pushTime: "2026-03-15 16:46:00",
+        submitTime: "2026-03-18 09:30:00",
+        finishTime: "",
+        description: "现场增加二次接线整理，已附签证说明。",
+        remark: "审批人已调整一次金额。",
+        attachments: ["变压器检修_签证单.pdf", "工程量确认单.xlsx"],
+        adjustments: [
+          {
+            node: "专业审核",
+            editor: "李四",
+            before: 212000,
+            after: 208000,
+            reason: "扣减未发生的电缆整理工时",
+            time: "2026-03-19 15:20:00"
+          }
+        ],
+        approvals: [
+          {
+            node: "提交送审",
+            handler: "王五",
+            action: "提交",
+            opinion: "请审核",
+            time: "2026-03-18 09:30:00",
+            amount: 212000
+          },
+          {
+            node: "专业审核",
+            handler: "李四",
+            action: "通过并调整金额",
+            opinion: "扣减未发生工时后通过",
+            time: "2026-03-19 15:20:00",
+            amount: 208000
+          }
+        ]
+      },
+      {
+        id: "s4",
+        planName: "中控机柜间照明改造",
+        planNo: "fhc20260301-002",
+        manageTeam: "生产二团队",
+        manager: "张三",
+        deviceName: "裂解装置",
+        costTeam: "生产管理部",
+        major: "仪表",
+        repairTime: "2026-03-01 08:00",
+        repairDuration: "4天",
+        planRemark: "照明系统集中改造",
+        planAmount: 145000,
+        status: "已驳回",
+        submitAmount: 151000,
+        currentAmount: 151000,
+        finalAmount: null,
+        node: "施工主管审核",
+        currentHandler: "王五",
+        submitter: "陈七",
+        dept: "生产二团队",
+        pushTime: "2026-03-06 11:06:00",
+        submitTime: "2026-03-08 13:12:00",
+        finishTime: "",
+        description: "灯具数量按实际安装数量提报。",
+        remark: "需补充签证单页签。",
+        attachments: ["照明改造_工程量清单.xlsx"],
+        adjustments: [],
+        approvals: [
+          {
+            node: "提交送审",
+            handler: "陈七",
+            action: "提交",
+            opinion: "请审核",
+            time: "2026-03-08 13:12:00",
+            amount: 151000
+          },
+          {
+            node: "施工主管审核",
+            handler: "王五",
+            action: "退回",
+            opinion: "签证单缺少现场确认页，请补充后重新提交。",
+            time: "2026-03-09 10:35:00",
+            amount: 151000
+          }
+        ]
+      },
+      {
+        id: "s5",
+        planName: "电机及操作柱开盖检查",
+        planNo: "fhc20260201-003",
+        manageTeam: "生产一团队",
+        manager: "张三",
+        deviceName: "催化装置三旋区",
+        costTeam: "机动设备部",
+        major: "动设备",
+        repairTime: "2026-02-16 09:00",
+        repairDuration: "3天",
+        planRemark: "常规检查项目",
+        planAmount: 82000,
+        status: "已通过",
+        submitAmount: 80500,
+        currentAmount: 79800,
+        finalAmount: 79800,
+        node: "流程结束",
+        currentHandler: "-",
+        submitter: "王五",
+        dept: "生产管理部",
+        pushTime: "2026-02-22 09:16:00",
+        submitTime: "2026-02-24 08:42:00",
+        finishTime: "2026-02-28 17:40:00",
+        description: "按最终确认工程量结算。",
+        remark: "",
+        attachments: ["电机开盖检查_签证单.pdf", "现场照片.zip"],
+        adjustments: [
+          {
+            node: "成本复核",
+            editor: "赵六",
+            before: 80500,
+            after: 79800,
+            reason: "按合同单价复核后扣减",
+            time: "2026-02-27 11:08:00"
+          }
+        ],
+        approvals: [
+          {
+            node: "提交送审",
+            handler: "王五",
+            action: "提交",
+            opinion: "请审核",
+            time: "2026-02-24 08:42:00",
+            amount: 80500
+          },
+          {
+            node: "专业审核",
+            handler: "李四",
+            action: "通过",
+            opinion: "工程量属实",
+            time: "2026-02-25 14:10:00",
+            amount: 80500
+          },
+          {
+            node: "成本复核",
+            handler: "赵六",
+            action: "通过并调整金额",
+            opinion: "按合同单价复核后通过",
+            time: "2026-02-27 11:08:00",
+            amount: 79800
+          },
+          {
+            node: "结算确认",
+            handler: "钱八",
+            action: "通过",
+            opinion: "同意结算",
+            time: "2026-02-28 17:40:00",
+            amount: 79800
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      rows: rows,
+      filtered: rows.slice(),
+      selectedId: rows[0].id,
+      detailTab: "source",
+      fullDetailTab: "source",
+      workMode: "edit",
+      editingId: null,
+      confirmAction: null,
+      selectedFiles: []
+    };
+
+    const statusClass = {
+      "编辑中": "status-draft",
+      "审核中": "status-review",
+      "已驳回": "status-return",
+      "已通过": "status-done"
+    };
+
+    function yuan(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      return Number(value).toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+    }
+
+    function diffText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const sign = Number(value) > 0 ? "+" : "";
+      return sign + yuan(value);
+    }
+
+    function selectedRow() {
+      return state.rows.find(row => row.id === state.selectedId) || state.rows[0];
+    }
+
+    function editingRow() {
+      return state.rows.find(row => row.id === state.editingId);
+    }
+
+    function isApproveMode() {
+      return state.workMode === "approve";
+    }
+
+    function nowText() {
+      return new Date().toLocaleString("zh-CN", { hour12: false }).replaceAll("/", "-");
+    }
+
+    function statusTag(status) {
+      return `<span class="status-pill ${statusClass[status]}">${status}</span>`;
+    }
+
+    function repairDateValue(value) {
+      if (!value) return "";
+      return String(value).slice(0, 10);
+    }
+
+    function amountOrFallback(row, field) {
+      if (field === "currentAmount") {
+        return row.currentAmount ?? row.submitAmount ?? null;
+      }
+      if (field === "finalAmount") {
+        return row.finalAmount ?? null;
+      }
+      return row[field] ?? null;
+    }
+
+    function currentDiff(row) {
+      const basis = row.currentAmount ?? row.submitAmount;
+      return basis === null || basis === undefined ? null : basis - row.planAmount;
+    }
+
+    function renderLedger() {
+      const body = document.getElementById("ledgerBody");
+      body.innerHTML = state.filtered.map((row, index) => {
+        const diff = currentDiff(row);
+        const selected = row.id === state.selectedId ? "is-selected" : "";
+        return `
+          <tr class="${selected}" data-row-id="${row.id}">
+            <td>${index + 1}</td>
+            <td>${row.planName}</td>
+            <td>${row.planNo}</td>
+            <td>${row.manageTeam}</td>
+            <td>${row.manager}</td>
+            <td>${row.deviceName}</td>
+            <td>${row.costTeam}</td>
+            <td>${row.major}</td>
+            <td>${row.repairTime || "-"}</td>
+            <td>${row.repairDuration || "-"}</td>
+            <td>${row.planRemark || "-"}</td>
+            <td class="money">${yuan(row.submitAmount)}</td>
+            <td class="money" data-col-group="currentAmount">${yuan(amountOrFallback(row, "currentAmount"))}</td>
+            <td class="money" data-col-group="finalAmount">${yuan(row.finalAmount)}</td>
+            <td class="sticky-status">${statusTag(row.status)}</td>
+            <td class="sticky-action">
+              <div class="op-cell">${operationButtons(row)}</div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("recordCount").textContent = `共 ${state.filtered.length} 条`;
+      applyColumnVisibility();
+      renderDetail();
+    }
+
+    function operationButtons(row) {
+      if (row.status === "编辑中" || row.status === "已驳回") {
+        return `<button class="link-action" data-action="edit" data-id="${row.id}">编辑</button>`;
+      }
+      return "-";
+    }
+
+    function renderDetail() {
+      const row = selectedRow();
+      document.getElementById("detailTitle").textContent = row ? row.planName : "请选择一条结算数据";
+      document.getElementById("detailStatus").innerHTML = row ? statusTag(row.status) : "";
+      document.getElementById("openApprovePage").classList.toggle("hide", !row || row.status !== "审核中");
+      document.querySelectorAll("[data-main-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mainTab === state.detailTab);
+      });
+      if (!row) {
+        document.getElementById("detailBody").innerHTML = `<div class="empty">暂无数据</div>`;
+        return;
+      }
+      const map = {
+        source: renderSourceDetail,
+        settlement: renderSettlementDetail,
+        adjustment: renderAdjustmentDetail,
+        approval: renderApprovalDetail
+      };
+      document.getElementById("detailBody").innerHTML = map[state.detailTab](row);
+    }
+
+    function renderFullDetail() {
+      const row = selectedRow();
+      document.getElementById("fullDetailTitle").textContent = row ? row.planName : "结算详情";
+      document.getElementById("fullDetailStatus").innerHTML = row ? statusTag(row.status) : "";
+      document.querySelectorAll("[data-full-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.fullTab === state.fullDetailTab);
+      });
+      if (!row) {
+        document.getElementById("fullDetailBody").innerHTML = `<div class="empty">暂无数据</div>`;
+        return;
+      }
+      const map = {
+        source: renderSourceDetail,
+        settlement: renderSettlementDetail,
+        adjustment: renderAdjustmentDetail,
+        approval: renderApprovalDetail
+      };
+      document.getElementById("fullDetailBody").innerHTML = map[state.fullDetailTab](row);
+    }
+
+    function renderSourceDetail(row) {
+      return `
+        <div class="section-title">基本信息</div>
+        <table class="info-table">
+          <tbody>
+            <tr><th>计划编号</th><td>${row.planNo}</td><th>计划名称</th><td>${row.planName}</td></tr>
+            <tr><th>管理团队</th><td>${row.manageTeam}</td><th>管理团队负责人</th><td>${row.manager}</td></tr>
+            <tr><th>装置名称</th><td>${row.deviceName}</td><th>成本团队</th><td>${row.costTeam}</td></tr>
+            <tr><th>专业</th><td>${row.major}</td><th>计划检修时间</th><td>${row.repairTime || "-"}</td></tr>
+            <tr><th>检修所需时长</th><td>${row.repairDuration || "-"}</td><th>备注</th><td>${row.planRemark || "-"}</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderSettlementDetail(row) {
+      const current = row.currentAmount ?? row.submitAmount;
+      const planDiff = current === null || current === undefined ? null : current - row.planAmount;
+      const submitDiff = current === null || current === undefined || row.submitAmount === null || row.submitAmount === undefined ? null : current - row.submitAmount;
+      const files = row.attachments.length
+        ? `<ul class="attachment-list">${row.attachments.map(file => `<li>${file}</li>`).join("")}</ul>`
+        : `<div class="empty">暂无签证单附件</div>`;
+      return `
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">计划施工费金额</div><div class="metric-value">${yuan(row.planAmount)}</div></div>
+          <div class="metric"><div class="metric-label">提报结算费用</div><div class="metric-value">${yuan(row.submitAmount)}</div></div>
+          <div class="metric"><div class="metric-label">当前结算费用</div><div class="metric-value warn">${yuan(current)}</div></div>
+          <div class="metric"><div class="metric-label">最终结算费用</div><div class="metric-value good">${yuan(row.finalAmount)}</div></div>
+          <div class="metric"><div class="metric-label">较计划差额</div><div class="metric-value">${diffText(planDiff)}</div></div>
+          <div class="metric"><div class="metric-label">较提报差额</div><div class="metric-value">${diffText(submitDiff)}</div></div>
+        </div>
+        <div class="section-title">附件信息</div>
+        <table class="info-table">
+          <tbody>
+            <tr><th>签证单附件</th><td>${files}</td></tr>
+            <tr><th>结算说明</th><td>${row.description || "-"}</td></tr>
+            <tr><th>备注</th><td>${row.remark || "-"}</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAdjustmentDetail(row) {
+      const body = row.adjustments.length
+        ? row.adjustments.map((item, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${item.node}</td>
+              <td>${item.editor}</td>
+              <td class="money">${yuan(item.before)}</td>
+              <td class="money">${yuan(item.after)}</td>
+              <td class="money">${diffText(item.after - item.before)}</td>
+              <td>${item.reason}</td>
+              <td>${item.time}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="8"><div class="empty">暂无金额调整记录</div></td></tr>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>审批节点</th>
+              <th>修改人</th>
+              <th>修改前金额</th>
+              <th>修改后金额</th>
+              <th>调整金额</th>
+              <th>修改原因</th>
+              <th>修改时间</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      `;
+    }
+
+    function renderApprovalDetail(row) {
+      const steps = [
+        { title: "提交送审", done: row.approvals.length > 0 },
+        { title: "专业审核", done: row.approvals.some(item => item.node.includes("专业")) },
+        { title: "成本审核", done: row.approvals.some(item => item.node.includes("成本")) },
+        { title: "结算确认", done: row.status === "已通过" }
+      ];
+      const timeline = steps.map((step, index) => {
+        const line = index < steps.length - 1 ? `<div class="step-line ${step.done && steps[index + 1].done ? "" : "pending"}"></div>` : "";
+        const dot = step.done ? index + 1 : "";
+        return `
+          <div class="step">
+            <span class="step-dot ${step.done ? "" : "pending"}">${dot}</span>
+            <div class="step-content">
+              <div class="step-title">${step.title}</div>
+              <div class="step-meta">${step.done ? "已处理" : "待处理"}</div>
+            </div>
+          </div>
+          ${line}
+        `;
+      }).join("");
+      const body = row.approvals.length
+        ? row.approvals.map((item, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${item.node}</td>
+              <td>${item.handler}</td>
+              <td>${item.action}</td>
+              <td>${item.opinion || "-"}</td>
+              <td>${item.time}</td>
+              <td class="money">${yuan(item.amount)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="7"><div class="empty">结算尚未提交审批</div></td></tr>`;
+      return `
+        <div class="timeline">${timeline}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>节点名称</th>
+              <th>处理人</th>
+              <th>处理动作</th>
+              <th>审批意见</th>
+              <th>处理时间</th>
+              <th>节点结算费用</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      `;
+    }
+
+    function configureWorkPage(row) {
+      const approveMode = isApproveMode();
+      document.getElementById("editCrumb").textContent = approveMode ? "审批" : "编辑";
+      document.getElementById("editTitle").textContent = row.planName;
+      document.getElementById("editStatus").className = `status-pill ${statusClass[row.status]}`;
+      document.getElementById("editStatus").textContent = row.status;
+      document.getElementById("saveDraft").classList.toggle("hide", approveMode);
+      document.getElementById("submitApproval").classList.toggle("hide", approveMode);
+      document.getElementById("rejectSettlement").classList.toggle("hide", !approveMode);
+      document.getElementById("approveSettlement").classList.toggle("hide", !approveMode);
+      document.getElementById("editUploadLine").classList.toggle("hide", approveMode);
+      document.getElementById("fileInput").disabled = approveMode;
+    }
+
+    function openEdit(rowId) {
+      const row = state.rows.find(item => item.id === rowId);
+      if (!row) return;
+      state.workMode = "edit";
+      state.editingId = row.id;
+      state.selectedId = row.id;
+      state.selectedFiles = row.attachments.slice();
+      document.getElementById("ledgerPage").classList.add("hide");
+      document.getElementById("editPage").classList.add("is-open");
+      document.getElementById("fixedActions").classList.add("is-open");
+      document.getElementById("editCrumb").textContent = "编辑";
+      document.getElementById("editTitle").textContent = row.planName;
+      document.getElementById("editStatus").className = `status-pill ${statusClass[row.status]}`;
+      document.getElementById("editStatus").textContent = row.status;
+      configureWorkPage(row);
+      renderEditForm(row);
+      clearValidation();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function openApprove(rowId) {
+      const row = state.rows.find(item => item.id === rowId);
+      if (!row || row.status !== "审核中") return;
+      state.workMode = "approve";
+      state.editingId = row.id;
+      state.selectedId = row.id;
+      state.selectedFiles = row.attachments.slice();
+      document.getElementById("ledgerPage").classList.add("hide");
+      document.getElementById("editPage").classList.add("is-open");
+      document.getElementById("fixedActions").classList.add("is-open");
+      configureWorkPage(row);
+      renderEditForm(row);
+      clearValidation();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function closeEdit() {
+      state.editingId = null;
+      state.workMode = "edit";
+      document.getElementById("ledgerPage").classList.remove("hide");
+      document.getElementById("editPage").classList.remove("is-open");
+      document.getElementById("fixedActions").classList.remove("is-open");
+      renderLedger();
+    }
+
+    function openFullDetail() {
+      const row = selectedRow();
+      if (!row) return;
+      const params = new URLSearchParams({
+        id: row.id,
+        tab: state.detailTab
+      });
+      window.location.href = `ledger-detail.html?${params.toString()}`;
+    }
+
+    function closeFullDetail() {
+      document.getElementById("ledgerPage").classList.remove("hide");
+      document.getElementById("fullDetailPage").classList.remove("is-open");
+      renderLedger();
+    }
+
+    function readonlyField(label, value) {
+      return `
+        <div class="form-item">
+          <label class="form-label">${label}</label>
+          <input class="form-input readonly" readonly value="${value ?? "-"}">
+        </div>
+      `;
+    }
+
+    function renderEditForm(row) {
+      document.getElementById("editSourceGrid").innerHTML = [
+        readonlyField("计划编号", row.planNo),
+        readonlyField("计划名称", row.planName),
+        readonlyField("管理团队", row.manageTeam),
+        readonlyField("管理团队负责人", row.manager),
+        readonlyField("装置名称", row.deviceName),
+        readonlyField("成本团队", row.costTeam),
+        readonlyField("专业", row.major),
+        readonlyField("计划检修时间", row.repairTime),
+        readonlyField("检修所需时长", row.repairDuration),
+        readonlyField("备注", row.planRemark)
+      ].join("");
+      document.getElementById("submitterInput").value = row.submitter && row.submitter !== "-" ? row.submitter : "当前登录人";
+      document.getElementById("deptInput").value = row.dept || "生产管理部";
+      document.getElementById("submitTimeInput").value = row.submitTime || "";
+      document.getElementById("planAmountInput").value = yuan(row.planAmount);
+      document.getElementById("submitAmountInput").value = row.submitAmount ?? "";
+      document.getElementById("settleDesc").value = row.description || "";
+      document.getElementById("remarkInput").value = row.remark || "";
+      const approveMode = isApproveMode();
+      document.getElementById("submitAmountInput").readOnly = false;
+      document.getElementById("submitAmountInput").classList.remove("readonly");
+      document.getElementById("settleDesc").readOnly = approveMode;
+      document.getElementById("remarkInput").readOnly = approveMode;
+      document.getElementById("settleDesc").classList.toggle("readonly", approveMode);
+      document.getElementById("remarkInput").classList.toggle("readonly", approveMode);
+      renderEditFiles();
+      updateDiff();
+    }
+
+    function renderEditFiles() {
+      const list = document.getElementById("editFileList");
+      list.innerHTML = state.selectedFiles.map(file => `<li>${file}</li>`).join("");
+    }
+
+    function collectEditData() {
+      const row = editingRow();
+      if (!row) return null;
+      const amountValue = Number(document.getElementById("submitAmountInput").value);
+      return {
+        submitter: document.getElementById("submitterInput").value || "当前登录人",
+        dept: document.getElementById("deptInput").value,
+        submitAmount: Number.isFinite(amountValue) && amountValue > 0 ? amountValue : null,
+        description: document.getElementById("settleDesc").value.trim(),
+        remark: document.getElementById("remarkInput").value.trim(),
+        attachments: state.selectedFiles.slice()
+      };
+    }
+
+    function applyEditToRow(row, data, status) {
+      row.submitter = data.submitter;
+      row.dept = data.dept;
+      row.submitAmount = data.submitAmount;
+      row.currentAmount = status === "审核中" ? data.submitAmount : row.currentAmount;
+      row.description = data.description;
+      row.remark = data.remark;
+      row.attachments = data.attachments;
+      row.status = status;
+      if (status === "编辑中") {
+        row.node = "-";
+        row.currentHandler = "-";
+      }
+      if (status === "审核中") {
+        row.node = "专业审核";
+        row.currentHandler = "李四";
+        row.submitTime = new Date().toLocaleString("zh-CN", { hour12: false }).replaceAll("/", "-");
+        row.approvals = [
+          {
+            node: "提交送审",
+            handler: data.submitter,
+            action: "提交",
+            opinion: "请审核",
+            time: row.submitTime,
+            amount: data.submitAmount
+          }
+        ];
+      }
+    }
+
+    function applyApprovalToRow(row, amount, passed, opinion) {
+      const handler = row.currentHandler && row.currentHandler !== "-" ? row.currentHandler : "当前审批人";
+      const node = row.node && row.node !== "-" ? row.node : "审批";
+      const before = row.currentAmount ?? row.submitAmount ?? null;
+      const time = nowText();
+      row.submitAmount = amount;
+      row.currentAmount = amount;
+      if (before !== null && amount !== null && before !== amount) {
+        row.adjustments = row.adjustments || [];
+        row.adjustments.push({
+          node,
+          editor: handler,
+          before,
+          after: amount,
+          reason: passed ? "审批时调整结算费用后通过" : "审批时调整结算费用后驳回",
+          time
+        });
+      }
+      row.approvals = row.approvals || [];
+      row.approvals.push({
+        node,
+        handler,
+        action: passed ? (before !== amount ? "通过并调整金额" : "通过") : (before !== amount ? "驳回并调整金额" : "驳回"),
+        opinion: opinion || (passed ? "同意结算" : "驳回后退回提报人修改"),
+        time,
+        amount
+      });
+      if (passed) {
+        row.status = "已通过";
+        row.finalAmount = amount;
+        row.finishTime = time;
+        row.node = "流程结束";
+        row.currentHandler = "-";
+      } else {
+        row.status = "已驳回";
+        row.finalAmount = null;
+        row.finishTime = "";
+        row.node = "-";
+        row.currentHandler = "-";
+      }
+    }
+
+    function updateDiff() {
+      const row = editingRow();
+      if (!row) return;
+      const amount = Number(document.getElementById("submitAmountInput").value);
+      const diff = Number.isFinite(amount) && amount > 0 ? amount - row.planAmount : null;
+      document.getElementById("diffInput").value = diff === null ? "" : diffText(diff);
+      document.getElementById("amountWarn").classList.toggle("is-show", diff !== null && diff > 0);
+    }
+
+    function validateForSubmit(data) {
+      if (!data.submitAmount || data.submitAmount <= 0) {
+        return "请填写大于 0 的提报结算费用。";
+      }
+      if (!data.attachments.length) {
+        return "提交审批时必须至少上传 1 个签证单附件。";
+      }
+      return "";
+    }
+
+    function validateForDecision(amount) {
+      if (!amount || amount <= 0) {
+        return "请填写大于 0 的提报结算费用。";
+      }
+      return "";
+    }
+
+    function showValidation(message) {
+      document.getElementById("validationMsg").textContent = message || "";
+    }
+
+    function clearValidation() {
+      showValidation("");
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("is-show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("is-show"), 2600);
+    }
+
+    function openConfirm(title, body, action, showOpinion = false) {
+      state.confirmAction = action;
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmBody").innerHTML = body;
+      document.getElementById("confirmOpinionWrap").classList.toggle("hide", !showOpinion);
+      document.getElementById("confirmOpinionInput").value = "";
+      document.getElementById("confirmModal").classList.add("is-open");
+    }
+
+    function closeConfirm() {
+      state.confirmAction = null;
+      document.getElementById("confirmOpinionWrap").classList.add("hide");
+      document.getElementById("confirmOpinionInput").value = "";
+      document.getElementById("confirmModal").classList.remove("is-open");
+    }
+
+    function runSearch() {
+      const filters = {};
+      document.querySelectorAll("[data-filter]").forEach(input => {
+        filters[input.dataset.filter] = input.value.trim();
+      });
+      state.filtered = state.rows.filter(row => {
+        const repairDate = repairDateValue(row.repairTime);
+        if (filters.repairTimeStart && (!repairDate || repairDate < filters.repairTimeStart)) {
+          return false;
+        }
+        if (filters.repairTimeEnd && (!repairDate || repairDate > filters.repairTimeEnd)) {
+          return false;
+        }
+        return Object.entries(filters).every(([key, value]) => {
+          if (key === "repairTimeStart" || key === "repairTimeEnd") return true;
+          if (!value) return true;
+          return String(row[key] || "").includes(value);
+        });
+      });
+      if (!state.filtered.some(row => row.id === state.selectedId)) {
+        state.selectedId = state.filtered[0]?.id || null;
+      }
+      renderLedger();
+      showToast("查询条件已应用。");
+    }
+
+    function applyColumnVisibility() {
+      document.querySelectorAll("#columnPanel input[type='checkbox']").forEach(box => {
+        const group = box.dataset.col;
+        document.querySelectorAll(`[data-col-group="${group}"]`).forEach(cell => {
+          cell.classList.toggle("hide", !box.checked);
+        });
+      });
+    }
+
+    document.getElementById("ledgerBody").addEventListener("click", event => {
+      const actionBtn = event.target.closest("[data-action]");
+      const rowEl = event.target.closest("[data-row-id]");
+      if (actionBtn) {
+        event.stopPropagation();
+        const id = actionBtn.dataset.id;
+        const action = actionBtn.dataset.action;
+        state.selectedId = id;
+        if (action === "edit") {
+          openEdit(id);
+          return;
+        }
+      }
+      if (rowEl) {
+        state.selectedId = rowEl.dataset.rowId;
+        renderLedger();
+      }
+    });
+
+    document.querySelectorAll("[data-main-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.detailTab = btn.dataset.mainTab;
+        renderDetail();
+      });
+    });
+
+    document.querySelectorAll("[data-full-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.fullDetailTab = btn.dataset.fullTab;
+        renderFullDetail();
+      });
+    });
+
+    document.getElementById("toggleFilters").addEventListener("click", () => {
+      const panel = document.getElementById("searchPanel");
+      panel.classList.toggle("is-collapsed");
+      document.getElementById("toggleFilters").textContent = panel.classList.contains("is-collapsed") ? "展开⌃" : "收起⌄";
+    });
+
+    document.getElementById("resetFilters").addEventListener("click", () => {
+      document.querySelectorAll("[data-filter]").forEach(input => input.value = "");
+      state.filtered = state.rows.slice();
+      state.selectedId = state.filtered[0]?.id || null;
+      renderLedger();
+      showToast("查询条件已重置。");
+    });
+
+    document.getElementById("toggleColumns").addEventListener("click", () => {
+      document.getElementById("columnPanel").classList.toggle("is-open");
+    });
+
+    document.getElementById("exportLedger").addEventListener("click", () => {
+      showToast("已触发导出。");
+    });
+
+    document.getElementById("columnPanel").addEventListener("change", applyColumnVisibility);
+
+    document.getElementById("backToLedger").addEventListener("click", closeEdit);
+    document.getElementById("cancelEdit").addEventListener("click", closeEdit);
+    document.getElementById("openApprovePage").addEventListener("click", () => {
+      const row = selectedRow();
+      if (!row) return;
+      openApprove(row.id);
+    });
+    document.getElementById("openFullDetail").addEventListener("click", openFullDetail);
+    document.getElementById("backFromDetail").addEventListener("click", closeFullDetail);
+
+    document.getElementById("submitAmountInput").addEventListener("input", () => {
+      clearValidation();
+      updateDiff();
+    });
+
+    document.getElementById("uploadBtn").addEventListener("click", () => {
+      document.getElementById("fileInput").click();
+    });
+
+    document.getElementById("fileInput").addEventListener("change", event => {
+      const files = Array.from(event.target.files || []).map(file => file.name);
+      state.selectedFiles = state.selectedFiles.concat(files);
+      renderEditFiles();
+      clearValidation();
+      event.target.value = "";
+    });
+
+    document.getElementById("saveDraft").addEventListener("click", () => {
+      const row = editingRow();
+      const data = collectEditData();
+      if (!row || !data) return;
+      applyEditToRow(row, data, "编辑中");
+      showToast("已暂存结算申请。");
+      closeEdit();
+    });
+
+    document.getElementById("submitApproval").addEventListener("click", () => {
+      const row = editingRow();
+      const data = collectEditData();
+      if (!row || !data) return;
+      const validation = validateForSubmit(data);
+      if (validation) {
+        showValidation(validation);
+        return;
+      }
+      const diff = data.submitAmount - row.planAmount;
+      const warn = diff > 0 ? `<br><span style="color:#ff9f1a;">当前提报结算费用高于计划施工费金额，请确认是否合理。</span>` : "";
+      openConfirm("提交审批", `确认提交计划 <strong>${row.planNo}</strong> 的结算申请？${warn}`, () => {
+        applyEditToRow(row, data, "审核中");
+        closeConfirm();
+        showToast("结算申请已提交审批。");
+        closeEdit();
+      });
+    });
+
+    document.getElementById("rejectSettlement").addEventListener("click", () => {
+      const row = editingRow();
+      if (!row) return;
+      const amount = Number(document.getElementById("submitAmountInput").value);
+      const validation = validateForDecision(amount);
+      if (validation) {
+        showValidation(validation);
+        return;
+      }
+      openConfirm("驳回", `确认驳回计划 <strong>${row.planNo}</strong> 的结算申请？`, () => {
+        applyApprovalToRow(row, amount, false, document.getElementById("confirmOpinionInput").value.trim());
+        closeConfirm();
+        showToast("已驳回结算申请。");
+        closeEdit();
+      }, true);
+    });
+
+    document.getElementById("approveSettlement").addEventListener("click", () => {
+      const row = editingRow();
+      if (!row) return;
+      const amount = Number(document.getElementById("submitAmountInput").value);
+      const validation = validateForDecision(amount);
+      if (validation) {
+        showValidation(validation);
+        return;
+      }
+      const diff = amount - row.planAmount;
+      const warn = diff > 0 ? `<br><span style="color:#ff9f1a;">当前提报结算费用高于计划施工费金额，请确认是否合理。</span>` : "";
+      openConfirm("通过", `确认通过计划 <strong>${row.planNo}</strong> 的结算申请？${warn}`, () => {
+        applyApprovalToRow(row, amount, true, document.getElementById("confirmOpinionInput").value.trim());
+        closeConfirm();
+        showToast("已通过结算申请。");
+        closeEdit();
+      }, true);
+    });
+
+    document.getElementById("confirmCancel").addEventListener("click", closeConfirm);
+    document.getElementById("confirmOk").addEventListener("click", () => {
+      if (typeof state.confirmAction === "function") {
+        state.confirmAction();
+      } else {
+        closeConfirm();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeConfirm();
+        document.getElementById("columnPanel").classList.remove("is-open");
+      }
+    });
+
+    renderLedger();
+  </script>
+</body>
+</html>
